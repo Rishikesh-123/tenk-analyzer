@@ -11,4 +11,22 @@ def get_cik(ticker):
             return str(row["cik_str"]).zfill(10)
     return None
 
-print(get_cik("AAPL"))
+def get_10k_filings(cik, limit=2):
+    url = f"https://data.sec.gov/submissions/CIK{cik}.json"
+    response = requests.get(url, headers=HEADERS)
+    recent = response.json()["filings"]["recent"]
+    filings = []
+    for form, accession, date, document in zip(
+        recent["form"],
+        recent["accessionNumber"],
+        recent["filingDate"],
+        recent["primaryDocument"],
+    ):
+        if form == "10-K":
+            filings.append({"accession": accession, "date": date, "document": document})
+        if len(filings) == limit:
+            break
+    return filings
+
+cik = get_cik("AAPL")
+print(get_10k_filings(cik))
